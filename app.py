@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request, redirect, session, send_file
-import mysql.connector
 import pandas as pd
 import smtplib
 
@@ -7,8 +6,8 @@ app = Flask(__name__)
 
 app.secret_key = "cybershield_secret_key"
 
-SENDER_EMAIL = "ashutoshmishra7275.mishra@gmail.com"
-APP_PASSWORD = "sfzk mzmo sxat rldl"
+SENDER_EMAIL = "your_email@gmail.com"
+APP_PASSWORD = ""
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -43,28 +42,25 @@ def export():
     if "user" not in session:
         return redirect("/login")
 
-    conn = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="Ashutosh7275",
-        database="dataleak"
+    df = pd.DataFrame(
+        [
+            [2, "user2", 500, 5000],
+            [4, "user4", 1000, 12000],
+            [5, "hacker1", 3500, 80000],
+            [6, "hacker2", 4500, 120000]
+        ],
+        columns=[
+            "id",
+            "username",
+            "query_count",
+            "data_downloaded"
+        ]
     )
-
-    query = """
-    SELECT *
-    FROM user_logs
-    WHERE query_count > 100
-    OR data_downloaded > 1000
-    """
-
-    df = pd.read_sql(query, conn)
 
     df.to_csv(
         "Suspicious_Users.csv",
         index=False
     )
-
-    conn.close()
 
     return send_file(
         "Suspicious_Users.csv",
@@ -78,23 +74,12 @@ def home():
     if "user" not in session:
         return redirect("/login")
 
-    conn = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="Ashutosh7275",
-        database="dataleak"
-    )
-
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT *
-    FROM user_logs
-    WHERE query_count > 100
-    OR data_downloaded > 1000
-    """)
-
-    data = cursor.fetchall()
+    data = [
+        [2, "user2", 500, 5000],
+        [4, "user4", 1000, 12000],
+        [5, "hacker1", 3500, 80000],
+        [6, "hacker2", 4500, 120000]
+    ]
 
     updated_data = []
 
@@ -116,21 +101,27 @@ Downloaded Data: {row[3]}
 Threat Level: HIGH
 """
 
-                server = smtplib.SMTP("smtp.gmail.com", 587)
-                server.starttls()
+                if APP_PASSWORD:
 
-                server.login(
-                    SENDER_EMAIL,
-                    APP_PASSWORD
-                )
+                    server = smtplib.SMTP(
+                        "smtp.gmail.com",
+                        587
+                    )
 
-                server.sendmail(
-                    SENDER_EMAIL,
-                    SENDER_EMAIL,
-                    message
-                )
+                    server.starttls()
 
-                server.quit()
+                    server.login(
+                        SENDER_EMAIL,
+                        APP_PASSWORD
+                    )
+
+                    server.sendmail(
+                        SENDER_EMAIL,
+                        SENDER_EMAIL,
+                        message
+                    )
+
+                    server.quit()
 
             except Exception:
                 pass
@@ -143,16 +134,14 @@ Threat Level: HIGH
             threat = "LOW"
             score = "35%"
 
-        updated_data.append(list(row) + [threat, score])
+        updated_data.append(
+            list(row) + [threat, score]
+        )
 
     data = updated_data
 
     total_suspicious = len(data)
-
-    cursor.execute("SELECT COUNT(*) FROM user_logs")
-    total_users = cursor.fetchone()[0]
-
-    conn.close()
+    total_users = 4
 
     return render_template(
         "index.html",
